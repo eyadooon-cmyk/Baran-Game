@@ -38,7 +38,7 @@ async function readFreshMarketFxEvidence(admin: any) {
     admin.from("fx_rate_snapshots")
       .select("id,provider,sell_old,sell_new,source_updated_at,fetched_at")
       .eq("city", "damascus").eq("currency", "USD")
-      .in("provider", ["Liraty", "LiraScope"])
+      .in("provider", ["Liraty", "Jihat"])
       .order("fetched_at", { ascending: false }).limit(10),
   ]);
   if (stateError || rowsError || !state ||
@@ -49,8 +49,8 @@ async function readFreshMarketFxEvidence(admin: any) {
   const batch = rows.filter((row: any) => String(row.fetched_at ?? "") === latestBatchAt);
   if (batch.length !== 2 || new Set(batch.map((row: any) => String(row.provider))).size !== 2) return null;
   const liraty = batch.find((row: any) => row.provider === "Liraty");
-  const liraScope = batch.find((row: any) => row.provider === "LiraScope");
-  if (!liraty || !liraScope) return null;
+  const jihat = batch.find((row: any) => row.provider === "Jihat");
+  if (!liraty || !jihat) return null;
 
   const now = Date.now();
   const fetchedAt = new Date(latestBatchAt).getTime();
@@ -67,9 +67,9 @@ async function readFreshMarketFxEvidence(admin: any) {
         !Number.isFinite(Number(quote.sell_old)) || Number(quote.sell_old) <= 0 ||
         !Number.isFinite(Number(quote.sell_new)) || Number(quote.sell_new) <= 0) return null;
   }
-  const sellOld = (Number(liraty.sell_old) + Number(liraScope.sell_old)) / 2;
-  const sellNew = (Number(liraty.sell_new) + Number(liraScope.sell_new)) / 2;
-  const divergence = Math.abs(Number(liraty.sell_new) - Number(liraScope.sell_new)) / sellNew * 100;
+  const sellOld = (Number(liraty.sell_old) + Number(jihat.sell_old)) / 2;
+  const sellNew = (Number(liraty.sell_new) + Number(jihat.sell_new)) / 2;
+  const divergence = Math.abs(Number(liraty.sell_new) - Number(jihat.sell_new)) / sellNew * 100;
   if (!Number.isFinite(sellOld) || sellOld <= 0 || !Number.isFinite(sellNew) || sellNew <= 0 ||
       !Number.isFinite(divergence) || divergence > 2) return null;
   return { sellOld, sellNew, fetchedAt: latestBatchAt };
