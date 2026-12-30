@@ -566,7 +566,7 @@ test("Free Fire recovers only missing live gem SKUs from a recent complete suppl
 test("PUBG and Free Fire storefronts render live verified prices without historical code allowlists", () => {
   assert.match(instantAppsUi, /fixedGameProducts/);
   assert.match(instantAppsUi, /data\.fixed_products/);
-  assert.match(instantAppsUi, /selectedFixedGames=catalog\.fixedGameProducts\.filter\(isSelectedHomsCardProduct\)/);
+  assert.match(instantAppsUi, /selectedFixedGames=catalog\.fixedGameProducts\.filter\(p=>isSelectedHomsCardProduct\(p\)\|\|p\?\.preview_only===true\)/);
   assert.doesNotMatch(instantAppsUi, /approvedPubgCodes|APPROVED_FIXED_FREEFIRE_CODES|approvedJawakerCodes/);
   assert.match(instantAppsUi, /السعر بالليرة السورية الجديدة/);
   assert.match(instantAppsUi, /quote\.sale_syp/);
