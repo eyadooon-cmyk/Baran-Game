@@ -1291,15 +1291,16 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         const productMarkup = Number(product.markup_percent ?? markup);
-        const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
-        const saleUsd = Number(Number(product.price_usd).toFixed(2));
         const savedSaleSyp = Number(product.price_syp);
         const liveCostAtMarketSyp = Number((liveCost * marketRate / 100).toFixed(2));
-        if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
-            saleUsd + 0.000001 < minimumSaleUsd ||
+        const minimumSaleSyp = Number((liveCostAtMarketSyp * (1 + productMarkup / 100)).toFixed(2));
+        // SYP is the authoritative customer sale price. USD fields are internal
+        // cost/reference values and must not veto a valid SYP margin.
+        if (!Number.isFinite(productMarkup) || productMarkup < 0 ||
             !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
             !Number.isFinite(liveCostAtMarketSyp) || liveCostAtMarketSyp <= 0 ||
-            savedSaleSyp + 0.001 < liveCostAtMarketSyp) {
+            !Number.isFinite(minimumSaleSyp) || minimumSaleSyp <= 0 ||
+            savedSaleSyp + 0.001 < minimumSaleSyp) {
           pushFixedGamePending("review");
           continue;
         }
