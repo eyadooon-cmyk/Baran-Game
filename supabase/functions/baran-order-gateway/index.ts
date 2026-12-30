@@ -1268,7 +1268,10 @@ Deno.serve(async (req: Request) => {
             category: "game", source_category: publicText(live?.category ?? "فري فاير", 80),
             product_type: "package", game_scope: "freefire",
             selected_homscard_product: true, catalog_group: "homscard_fixed",
-            price_usd: 0, price_syp: 0,
+            // Show the manager-saved retail price during review; this row remains non-purchasable.
+            price_usd: Number(product.price_usd) > 0 ? Number(product.price_usd) : 0,
+            price_syp: Number(product.price_syp) > 0 ? Number(product.price_syp) : 0,
+            price_display_only: true,
             markup_percent: Number(product.markup_percent ?? markup) || 0,
             sort_order: Number(product.sort_order) || 0,
             target_label: "Player ID", requires_target: true,
