@@ -584,6 +584,18 @@ test("PUBG and Free Fire storefronts render live verified prices without histori
   assert.ok(instantAppsUi.includes('p.product_type==="package"?"باقة ثابتة"'));
 });
 
+test("selected fixed PUBG and Free Fire packages remain visible as non-purchasable previews when live verification fails", () => {
+  const start = orderGateway.indexOf("const pushGamePending = (availabilityState: string) =>");
+  const end = orderGateway.indexOf("};", start);
+  assert.ok(start >= 0 && end > start);
+  const pending = orderGateway.slice(start, end);
+  assert.match(pending, /!\["pubg", "freefire"\]\.includes\(gameScope\)/);
+  assert.match(pending, /price_verified_live: false, price_review_required: true/);
+  assert.match(pending, /preview_only: true, review_reason:/);
+  assert.match(orderGateway, /pushGamePending\(!live \? "unverified" : live\.available === false \? "unavailable" : "review"\)/);
+  assert.match(orderGateway, /pushGamePending\("review"\)/);
+});
+
 test("Live HomsCard catalog includes all audited game and app source categories", () => {
   for (const category of ["pubg", "pubg mobile", "ببجي", "free fire", "freefire", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
     assert.ok(orderGateway.includes(category), "missing HomsCard source category: " + category);
