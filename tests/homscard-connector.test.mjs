@@ -572,7 +572,7 @@ test("PUBG and Free Fire storefronts render live verified prices without histori
   assert.match(instantAppsUi, /quote\.sale_syp/);
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|quote\.sale_usd/);
   assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-telecom-150-pricing-v7/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261230-review-only-game-previews-v1/);
 });test("Free Fire live fixed packages are explicitly fixed and sorted in the agreed storefront order", () => {
   assert.ok((orderGateway.match(/product_type: "package"/g) || []).length >= 2);
   assert.ok(instantAppsUi.includes("function sortFreeFireProducts(items)"));
