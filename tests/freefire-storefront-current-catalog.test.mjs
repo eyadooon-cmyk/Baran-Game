@@ -55,7 +55,7 @@ test("all selected Free Fire SKUs are individually verified when absent from the
   assert.match(gateway, /const localFreeFireProduct =/);
   assert.match(gateway, /let liveCatalogUnavailable = false/);
   assert.match(gateway, /live_unavailable_local_freefire_products_only/);
-  assert.match(gateway, /const pushFreeFirePending =/);
+  assert.match(gateway, /const pushFixedGamePending =/);
   assert.match(gateway, /availability_state: availabilityState/);
     assert.ok(gateway.includes("price_usd: Number(product.price_usd) > 0 ? Number(product.price_usd) : 0"));
     assert.ok(gateway.includes("price_syp: Number(product.price_syp) > 0 ? Number(product.price_syp) : 0"));
@@ -70,4 +70,16 @@ test("all selected Free Fire SKUs are individually verified when absent from the
   assert.match(gateway, /supplierIdentifiesFreeFire \|\| localFreeFireProduct/);
   assert.match(gateway, /String\(live\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
   assert.match(gateway, /price_verified_live: true/);
+});
+
+
+test("saved SYP retail prices remain visible during review while purchase stays unavailable", () => {
+  assert.match(instantApps, /const hasSavedSypPrice=\(p\)=>/);
+  assert.match(instantApps, /if\(reviewText\)node\.append\(el\("small","baran-ia-price-pending",reviewText\)\)/);
+  assert.match(instantApps, /needsPriceReview&&!hasSavedSypPrice\(p\)/);
+  assert.match(instantApps, /detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
+  assert.match(gateway, /\.or\("price_usd\.gt\.0,price_syp\.gt\.0"\)/);
+  assert.match(gateway, /const localPubgProduct =/);
+  assert.match(gateway, /price_display_only: true/);
+  assert.match(gateway, /available: false, availability_state: availabilityState/);
 });
