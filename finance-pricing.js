@@ -130,7 +130,7 @@
       (state.last_error ? '<br><span style="color:#e8bd83">ملاحظة: ' + esc(state.last_error) + '</span>' : '') +
       '</div><div class="ops-actions" style="margin-top:10px"><button type="button" id="financeFxRefresh">فحص السعر الآن</button></div>' +
       '<div id="financeFxStatus" class="pricing-policy-status" role="status" aria-live="polite">' + esc(message || "عند اختلاف المصدرين بأكثر من 2% لا نعتمد قراءة جديدة لتكلفة المورد.") + '</div>' +
-      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">Jihat</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. تُستخدم القراءة لتسجيل تكلفة المورد وقت الطلب فقط، ولا تُعدّل أسعار البيع المحفوظة تلقائياً.</p></div>';
+      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://jihat.org/developers" target="_blank" rel="noopener">Jihat</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. تُستخدم القراءة لتسجيل تكلفة المورد وقت الطلب فقط، ولا تُعدّل أسعار البيع المحفوظة تلقائياً.</p></div>';
     $("financeFxRefresh")?.addEventListener("click", async () => {
       const button = $("financeFxRefresh"), status = $("financeFxStatus");
       button.disabled = true; status.textContent = "جاري فحص المصدرين...";
