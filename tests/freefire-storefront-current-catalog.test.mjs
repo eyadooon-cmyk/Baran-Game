@@ -9,7 +9,7 @@ const gateway = await readFile(new URL("../supabase/functions/baran-order-gatewa
 const storefrontCatalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
 
 test("verified Free Fire memberships remain independent of incomplete gem catalog", () => {
-  assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261222-telecom-150-pricing-v7"));
+  assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261230-review-only-game-previews-v1"));
   assert.ok(instantApps.includes('const attempts=scope==="freefire"?3:1'));
   assert.doesNotMatch(instantApps, /FREE_FIRE_REQUIRED_GEM_SKUS|missingGemSkus/);
   assert.match(instantApps, /fixedGameProducts:.*data\.fixed_products\.filter\(p=>p&&\(\(p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0\)\|\|p\.price_review_required===true\)/s);
