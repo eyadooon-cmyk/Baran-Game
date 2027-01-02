@@ -61,14 +61,14 @@
     const state = data?.state || {};
     const snapshots = Array.isArray(data?.snapshots) ? data.snapshots : [];
     const relevantSnapshots = snapshots.filter((item) =>
-      item.provider === "Liraty" || item.provider === "LiraScope");
+      item.provider === "Liraty" || item.provider === "Jihat");
     const latestBatchAt = relevantSnapshots[0]?.fetched_at ?? null;
     const liveRows = latestBatchAt
       ? relevantSnapshots.filter((item) => item.fetched_at === latestBatchAt)
       : [];
     const liveProviderSet = new Set(liveRows.map((item) => String(item.provider)));
     const liveProvidersDistinct = liveRows.length === 2 && liveProviderSet.size === 2 &&
-      liveProviderSet.has("Liraty") && liveProviderSet.has("LiraScope");
+      liveProviderSet.has("Liraty") && liveProviderSet.has("Jihat");
     const latest = Object.fromEntries(liveRows.map((item) => [item.provider, item]));
     const liveFetchedAt = liveRows.length === 2
       ? Math.min(...liveRows.map((item) => new Date(item.fetched_at).getTime()))
@@ -120,7 +120,7 @@
       '<div class="fx-monitor-grid">' +
       '<div class="fx-monitor-stat"><span class="fx-monitor-meta">أسعار البيع للزبائن</span><strong>محفوظة بالليرة</strong><span class="fx-monitor-meta">لا تتغير تلقائياً؛ تعديلها بعد مراجعة واعتماد الإدارة</span></div>' +
       '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">متوسط المصدرين المستقلين بعد التوافق</span></div>' +
-      sourceCard("Liraty", latest.Liraty) + sourceCard("LiraScope", latest.LiraScope) +
+      sourceCard("Liraty", latest.Liraty) + sourceCard("Jihat", latest.Jihat) +
       '</div><div class="fx-monitor-meta">الحالة: ' + esc(statusLabels[state.status] || state.status || "غير معروف") +
       ' · فرق المصدرين: ' + (state.source_difference_percent == null ? "—" : number(state.source_difference_percent,2) + "%") +
       '<br>آخر جلب مشترك للمصدرين: ' + (Number.isFinite(liveFetchedAt) && liveFetchedAt > 0 ? esc(new Date(liveFetchedAt).toLocaleString("ar")) : "لا توجد قراءة مشتركة") +
@@ -130,7 +130,7 @@
       (state.last_error ? '<br><span style="color:#e8bd83">ملاحظة: ' + esc(state.last_error) + '</span>' : '') +
       '</div><div class="ops-actions" style="margin-top:10px"><button type="button" id="financeFxRefresh">فحص السعر الآن</button></div>' +
       '<div id="financeFxStatus" class="pricing-policy-status" role="status" aria-live="polite">' + esc(message || "عند اختلاف المصدرين بأكثر من 2% لا نعتمد قراءة جديدة لتكلفة المورد.") + '</div>' +
-      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">LiraScope</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. تُستخدم القراءة لتسجيل تكلفة المورد وقت الطلب فقط، ولا تُعدّل أسعار البيع المحفوظة تلقائياً.</p></div>';
+      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://jihat.org/developers" target="_blank" rel="noopener">Jihat</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. تُستخدم القراءة لتسجيل تكلفة المورد وقت الطلب فقط، ولا تُعدّل أسعار البيع المحفوظة تلقائياً.</p></div>';
     $("financeFxRefresh")?.addEventListener("click", async () => {
       const button = $("financeFxRefresh"), status = $("financeFxStatus");
       button.disabled = true; status.textContent = "جاري فحص المصدرين...";

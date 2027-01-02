@@ -32,13 +32,29 @@ function isSyrianMobileNumber(value: string): boolean {
 // Read the latest common two-provider market batch directly. The legacy
 // rate_decrease_pending state means retail FX was held, not that market evidence
 // failed; accept it only while the underlying provider batch remains fresh/agreed.
+async function readFreshHomscardBalance(admin: any) {
+  const { data, error } = await admin.rpc("baran_homscard_admin_monitor_snapshot");
+  if (error || data?.success !== true || !Array.isArray(data.snapshots) || !data.snapshots.length) return null;
+  const latest = data.snapshots[0];
+  const checkedAt = new Date(String(latest.checked_at ?? "")).getTime();
+  const now = Date.now();
+  const balance = Number(latest.balance);
+  const currency = String(latest.currency ?? "").toUpperCase();
+  const status = String(latest.status ?? "").toLowerCase();
+  if (!Number.isFinite(checkedAt) || checkedAt > now + 5 * 60 * 1000 ||
+      now - checkedAt > 10 * 60 * 1000 ||
+      !Number.isFinite(balance) || balance < 0 ||
+      !["USD", "SYP"].includes(currency) || !["ok", "low"].includes(status)) return null;
+  return { balance, currency, checkedAt };
+}
+
 async function readFreshMarketFxEvidence(admin: any) {
   const [{ data: state, error: stateError }, { data: rows, error: rowsError }] = await Promise.all([
     admin.from("fx_rate_state").select("status,last_success_at").eq("id", "main").maybeSingle(),
     admin.from("fx_rate_snapshots")
       .select("id,provider,sell_old,sell_new,source_updated_at,fetched_at")
       .eq("city", "damascus").eq("currency", "USD")
-      .in("provider", ["Liraty", "LiraScope"])
+      .in("provider", ["Liraty", "Jihat"])
       .order("fetched_at", { ascending: false }).limit(10),
   ]);
   if (stateError || rowsError || !state ||
@@ -49,8 +65,8 @@ async function readFreshMarketFxEvidence(admin: any) {
   const batch = rows.filter((row: any) => String(row.fetched_at ?? "") === latestBatchAt);
   if (batch.length !== 2 || new Set(batch.map((row: any) => String(row.provider))).size !== 2) return null;
   const liraty = batch.find((row: any) => row.provider === "Liraty");
-  const liraScope = batch.find((row: any) => row.provider === "LiraScope");
-  if (!liraty || !liraScope) return null;
+  const jihat = batch.find((row: any) => row.provider === "Jihat");
+  if (!liraty || !jihat) return null;
 
   const now = Date.now();
   const fetchedAt = new Date(latestBatchAt).getTime();
@@ -67,9 +83,9 @@ async function readFreshMarketFxEvidence(admin: any) {
         !Number.isFinite(Number(quote.sell_old)) || Number(quote.sell_old) <= 0 ||
         !Number.isFinite(Number(quote.sell_new)) || Number(quote.sell_new) <= 0) return null;
   }
-  const sellOld = (Number(liraty.sell_old) + Number(liraScope.sell_old)) / 2;
-  const sellNew = (Number(liraty.sell_new) + Number(liraScope.sell_new)) / 2;
-  const divergence = Math.abs(Number(liraty.sell_new) - Number(liraScope.sell_new)) / sellNew * 100;
+  const sellOld = (Number(liraty.sell_old) + Number(jihat.sell_old)) / 2;
+  const sellNew = (Number(liraty.sell_new) + Number(jihat.sell_new)) / 2;
+  const divergence = Math.abs(Number(liraty.sell_new) - Number(jihat.sell_new)) / sellNew * 100;
   if (!Number.isFinite(sellOld) || sellOld <= 0 || !Number.isFinite(sellNew) || sellNew <= 0 ||
       !Number.isFinite(divergence) || divergence > 2) return null;
   return { sellOld, sellNew, fetchedAt: latestBatchAt };
@@ -800,6 +816,7 @@ Deno.serve(async (req: Request) => {
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
+      const supplierBalanceEvidence = await readFreshHomscardBalance(admin);
       let customCategoryName = "";
       let customPlacedSkus = new Set<string>();
       if (isCustomSection) {
@@ -1291,20 +1308,32 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         const productMarkup = Number(product.markup_percent ?? markup);
-        const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
-        const saleUsd = Number(Number(product.price_usd).toFixed(2));
         const savedSaleSyp = Number(product.price_syp);
         const liveCostAtMarketSyp = Number((liveCost * marketRate / 100).toFixed(2));
-        if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
-            saleUsd + 0.000001 < minimumSaleUsd ||
+        const minimumSaleSyp = Number((liveCostAtMarketSyp * (1 + productMarkup / 100)).toFixed(2));
+        // SYP is the authoritative customer sale price. USD fields are internal
+        // cost/reference values and must not veto a valid SYP margin.
+        if (!Number.isFinite(productMarkup) || productMarkup < 0 ||
             !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
             !Number.isFinite(liveCostAtMarketSyp) || liveCostAtMarketSyp <= 0 ||
-            savedSaleSyp + 0.001 < liveCostAtMarketSyp) {
+            !Number.isFinite(minimumSaleSyp) || minimumSaleSyp <= 0 ||
+            savedSaleSyp + 0.001 < minimumSaleSyp) {
           pushFixedGamePending("review");
           continue;
         }
         // Keep the manager-approved SYP retail price unchanged when market FX moves.
         const saleSyp = savedSaleSyp;
+        const supplierBalanceCost = supplierBalanceEvidence?.currency === "USD"
+          ? liveCost
+          : supplierBalanceEvidence?.currency === "SYP"
+            ? liveCost * Number(marketFxEvidence?.sellNew)
+            : Number.NaN;
+        const supplierBalanceSufficient = !!supplierBalanceEvidence &&
+          Number.isFinite(supplierBalanceCost) && supplierBalanceCost > 0 &&
+          supplierBalanceEvidence.balance >= supplierBalanceCost;
+        const supplierAvailabilityState = !supplierBalanceEvidence
+          ? "unverified"
+          : supplierBalanceSufficient ? "available" : "unavailable";
         fixedProducts.push({
           product_id: product.id,
           supplier_sku: sku,
@@ -1322,7 +1351,11 @@ Deno.serve(async (req: Request) => {
           target_label: publicText(params[0], 80),
           requires_target: true,
           image: typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
-          available: true,
+          available: supplierBalanceSufficient,
+          availability_state: supplierAvailabilityState,
+          availability_reason: supplierAvailabilityState === "unavailable"
+            ? "supplier_balance_insufficient"
+            : supplierAvailabilityState === "unverified" ? "supplier_balance_stale" : null,
           price_verified_live: true,
         });
       }
